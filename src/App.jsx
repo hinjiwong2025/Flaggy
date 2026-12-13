@@ -1,16 +1,61 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef } from "react";
 import { flagUrl, isCorrectGuess, pickRandomCountries } from "./countries.js";
 import "../styles.css";
 
-const ROUNDS_PER_GAME = 5;
+const ROUND_OPTIONS = [5, 10, 15, 20, 25, 30, 50];
 
 export default function App() {
-  // The 5 flags for this game, chosen once per page load.
-  const flags = useMemo(() => pickRandomCountries(ROUNDS_PER_GAME), []);
+  // null until the player starts a game. Once set, holds the chosen flags.
+  const [flags, setFlags] = useState(null);
+  const [rounds, setRounds] = useState(ROUND_OPTIONS[0]);
 
+  function startGame(count) {
+    setFlags(pickRandomCountries(count));
+  }
+
+  return (
+    <div className="app">
+      <h1>Flag Guessing Game</h1>
+      {flags === null ? (
+        <StartScreen
+          rounds={rounds}
+          setRounds={setRounds}
+          onStart={() => startGame(rounds)}
+        />
+      ) : (
+        <Game flags={flags} />
+      )}
+    </div>
+  );
+}
+
+function StartScreen({ rounds, setRounds, onStart }) {
+  return (
+    <div className="round start-screen">
+      <p className="round-label">How many rounds do you want to play?</p>
+      <div className="rounds-options">
+        {ROUND_OPTIONS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            className={`round-option ${n === rounds ? "selected" : ""}`}
+            onClick={() => setRounds(n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <button className="guess-button start-button" onClick={onStart}>
+        Start game
+      </button>
+    </div>
+  );
+}
+
+function Game({ flags }) {
   const [current, setCurrent] = useState(0); // index into flags (0-based)
   const [guess, setGuess] = useState("");
-  const [results, setResults] = useState([]); // { round, country, correct }
+  const [results, setResults] = useState([]); // { round, country, correct, guess }
   const inputRef = useRef(null);
 
   const gameOver = current >= flags.length;
@@ -35,9 +80,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <h1>Flag Guessing Game</h1>
-
+    <>
       {!gameOver ? (
         <div className="round">
           <p className="round-label">
@@ -71,7 +114,7 @@ export default function App() {
       )}
 
       <ResultsList results={results} />
-    </div>
+    </>
   );
 }
 
@@ -99,5 +142,3 @@ function ResultsList({ results }) {
     </ul>
   );
 }
-
-

@@ -91,6 +91,40 @@ h1 {
   background: #eef1f6;
 }
 
+.rounds-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.round-option {
+  min-width: 52px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2b333f;
+  background: #fff;
+  border: 1px solid #c4ccd8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.round-option:hover {
+  border-color: #3b82f6;
+}
+
+.round-option.selected {
+  color: #fff;
+  background: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.start-button {
+  margin-top: 4px;
+}
+
 .results {
   list-style: none;
   padding: 0;
