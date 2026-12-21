@@ -1,63 +1,26 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { flagUrl, isCorrectGuess, pickRandomCountries } from "./countries.js";
 import "../styles.css";
 
 const ROUND_OPTIONS = [5, 10, 15, 20, 25, 30, 50];
+const DEFAULT_ROUNDS = 5;
+const MAX_ROUNDS = ROUND_OPTIONS[ROUND_OPTIONS.length - 1];
 
 export default function App() {
-  // null until the player starts a game. Once set, holds the chosen flags.
-  const [flags, setFlags] = useState(null);
-  const [rounds, setRounds] = useState(ROUND_OPTIONS[0]);
+  // A fixed pool of distinct flags chosen once per page load. We take the
+  // largest possible count up front and slice it to the chosen round count,
+  // so changing the selector never reshuffles the flag already on screen.
+  const pool = useMemo(() => pickRandomCountries(MAX_ROUNDS), []);
 
-  function startGame(count) {
-    setFlags(pickRandomCountries(count));
-  }
-
-  return (
-    <div className="app">
-      <h1>Flag Guessing Game</h1>
-      {flags === null ? (
-        <StartScreen
-          rounds={rounds}
-          setRounds={setRounds}
-          onStart={() => startGame(rounds)}
-        />
-      ) : (
-        <Game flags={flags} />
-      )}
-    </div>
-  );
-}
-
-function StartScreen({ rounds, setRounds, onStart }) {
-  return (
-    <div className="round start-screen">
-      <p className="round-label">How many rounds do you want to play?</p>
-      <div className="rounds-options">
-        {ROUND_OPTIONS.map((n) => (
-          <button
-            key={n}
-            type="button"
-            className={`round-option ${n === rounds ? "selected" : ""}`}
-            onClick={() => setRounds(n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <button className="guess-button start-button" onClick={onStart}>
-        Start game
-      </button>
-    </div>
-  );
-}
-
-function Game({ flags }) {
-  const [current, setCurrent] = useState(0); // index into flags (0-based)
+  const [rounds, setRounds] = useState(DEFAULT_ROUNDS);
+  const [current, setCurrent] = useState(0); // index into the active flags
   const [guess, setGuess] = useState("");
   const [results, setResults] = useState([]); // { round, country, correct, guess }
   const inputRef = useRef(null);
 
+  const flags = pool.slice(0, rounds);
+  // The selector is editable only before the first answer is submitted.
+  const selectorVisible = results.length === 0;
   const gameOver = current >= flags.length;
   const country = gameOver ? null : flags[current];
 
@@ -80,7 +43,27 @@ function Game({ flags }) {
   }
 
   return (
-    <>
+    <div className="app">
+      <h1>Flag Guessing Game</h1>
+
+      {selectorVisible && (
+        <div className="rounds-selector">
+          <p className="round-label">Rounds per game</p>
+          <div className="rounds-options">
+            {ROUND_OPTIONS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`round-option ${n === rounds ? "selected" : ""}`}
+                onClick={() => setRounds(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!gameOver ? (
         <div className="round">
           <p className="round-label">
@@ -114,7 +97,7 @@ function Game({ flags }) {
       )}
 
       <ResultsList results={results} />
-    </>
+    </div>
   );
 }
 
