@@ -36,7 +36,7 @@ export const COUNTRIES = [
   { code: "cm", name: "Cameroon" },
   { code: "ca", name: "Canada" },
   { code: "cv", name: "Cape Verde", aliases: ["Cabo Verde"] },
-  { code: "cf", name: "Central African Republic" },
+  { code: "cf", name: "Central African Republic", aliases: ["CAR"] },
   { code: "td", name: "Chad" },
   { code: "cl", name: "Chile" },
   { code: "cn", name: "China" },
@@ -53,7 +53,7 @@ export const COUNTRIES = [
   { code: "dk", name: "Denmark" },
   { code: "dj", name: "Djibouti" },
   { code: "dm", name: "Dominica" },
-  { code: "do", name: "Dominican Republic" },
+  { code: "do", name: "Dominican Republic", aliases: ["DR"] },
   { code: "ec", name: "Ecuador" },
   { code: "eg", name: "Egypt" },
   { code: "sv", name: "El Salvador" },
@@ -137,7 +137,7 @@ export const COUNTRIES = [
   { code: "pk", name: "Pakistan" },
   { code: "pw", name: "Palau" },
   { code: "pa", name: "Panama" },
-  { code: "pg", name: "Papua New Guinea" },
+  { code: "pg", name: "Papua New Guinea", aliases: ["PNG"] },
   { code: "py", name: "Paraguay" },
   { code: "pe", name: "Peru" },
   { code: "ph", name: "Philippines", aliases: ["The Philippines"] },
@@ -149,7 +149,7 @@ export const COUNTRIES = [
   { code: "rw", name: "Rwanda" },
   { code: "kn", name: "Saint Kitts and Nevis" },
   { code: "lc", name: "Saint Lucia" },
-  { code: "vc", name: "Saint Vincent and the Grenadines" },
+  { code: "vc", name: "Saint Vincent and the Grenadines", aliases: ["Saint Vincent"] },
   { code: "ws", name: "Samoa" },
   { code: "sm", name: "San Marino" },
   { code: "st", name: "Sao Tome and Principe", aliases: ["São Tomé and Príncipe"] },
@@ -180,7 +180,7 @@ export const COUNTRIES = [
   { code: "tl", name: "Timor-Leste", aliases: ["East Timor"] },
   { code: "tg", name: "Togo" },
   { code: "to", name: "Tonga" },
-  { code: "tt", name: "Trinidad and Tobago" },
+  { code: "tt", name: "Trinidad and Tobago", aliases: ["Trinidad"] },
   { code: "tn", name: "Tunisia" },
   { code: "tr", name: "Turkey", aliases: ["Türkiye", "Turkiye"] },
   { code: "tm", name: "Turkmenistan" },
@@ -188,7 +188,7 @@ export const COUNTRIES = [
   { code: "ug", name: "Uganda" },
   { code: "ua", name: "Ukraine" },
   { code: "ae", name: "United Arab Emirates", aliases: ["UAE", "Emirates"] },
-  { code: "gb", name: "United Kingdom", aliases: ["UK", "Great Britain", "Britain", "England"] },
+  { code: "gb", name: "United Kingdom", aliases: ["UK", "GB", "Great Britain", "Britain", "England"] },
   { code: "us", name: "United States", aliases: ["USA", "United States of America", "America", "US"] },
   { code: "uy", name: "Uruguay" },
   { code: "uz", name: "Uzbekistan" },
@@ -207,7 +207,8 @@ export function flagUrl(code) {
 }
 
 // Normalize an answer for comparison: trim, lowercase, collapse inner whitespace,
-// and strip punctuation that commonly differs (periods, apostrophes, accents).
+// strip punctuation that commonly differs (periods, apostrophes, accents), and
+// unify the "Saint" / "St" / "St." spellings so both forms match.
 function normalize(str) {
   return str
     .normalize("NFD")
@@ -215,7 +216,9 @@ function normalize(str) {
     .toLowerCase()
     .replace(/[.'`’]/g, "")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .replace(/^st\b/, "saint") // leading "st" -> "saint"
+    .replace(/\bst\b/g, "saint"); // any standalone "st" -> "saint"
 }
 
 // True if the guess matches the country's name or any of its aliases.

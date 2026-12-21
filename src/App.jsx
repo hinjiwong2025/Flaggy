@@ -30,11 +30,11 @@ export default function App() {
     const trimmed = guess.trim();
     if (!trimmed) return; // ignore empty submissions
 
-    if (isCorrectGuess(trimmed, country)){
-      setCorrectGuessCounter(correctGuessCounter+1);
+    const correct = isCorrectGuess(trimmed, country);
+    if (correct) {
+      setCorrectGuessCounter((c) => c + 1);
     }
 
-    const correct = isCorrectGuess(trimmed, country);
     setResults((prev) => [
       ...prev,
       { round: current + 1, country, correct, guess: trimmed },
@@ -98,7 +98,9 @@ export default function App() {
       ) : (
         <div className="round game-over">
           <p className="round-label">Game over — refresh the page to play again.</p>
-          You got {correctGuessCounter} out of {rounds}
+          <p className="score">
+            You got {correctGuessCounter} out of {rounds} correct
+          </p>
         </div>
       )}
 

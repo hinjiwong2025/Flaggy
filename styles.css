@@ -91,6 +91,13 @@ h1 {
   background: #eef1f6;
 }
 
+.score {
+  margin: 8px 0 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1c2430;
+}
+
 .rounds-selector {
   margin-bottom: 16px;
 }
