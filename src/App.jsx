@@ -17,6 +17,7 @@ export default function App() {
   const [guess, setGuess] = useState("");
   const [results, setResults] = useState([]); // { round, country, correct, guess }
   const inputRef = useRef(null);
+  const [correctGuessCounter, setCorrectGuessCounter] = useState(0);
 
   const flags = pool.slice(0, rounds);
   // The selector is editable only before the first answer is submitted.
@@ -28,6 +29,10 @@ export default function App() {
     if (gameOver) return;
     const trimmed = guess.trim();
     if (!trimmed) return; // ignore empty submissions
+
+    if (isCorrectGuess(trimmed, country)){
+      setCorrectGuessCounter(correctGuessCounter+1);
+    }
 
     const correct = isCorrectGuess(trimmed, country);
     setResults((prev) => [
@@ -93,6 +98,7 @@ export default function App() {
       ) : (
         <div className="round game-over">
           <p className="round-label">Game over — refresh the page to play again.</p>
+          You got {correctGuessCounter} out of {rounds}
         </div>
       )}
 
