@@ -5,6 +5,7 @@ import "../styles.css";
 const ROUND_OPTIONS = [5, 10, 15, 20, 25, 30, 50];
 const DEFAULT_ROUNDS = 5;
 const MAX_ROUNDS = ROUND_OPTIONS[ROUND_OPTIONS.length - 1];
+const HINT_TRIGGERS = ["idk", "?"];
 
 export default function App() {
   // A fixed pool of distinct flags chosen once per page load. We take the
@@ -18,6 +19,7 @@ export default function App() {
   const [results, setResults] = useState([]); // { round, country, correct, guess }
   const inputRef = useRef(null);
   const [correctGuessCounter, setCorrectGuessCounter] = useState(0);
+  const [showHint, setShowHint] = useState(false); // hint for the current round
 
   const flags = pool.slice(0, rounds);
   // The selector is editable only before the first answer is submitted.
@@ -30,6 +32,13 @@ export default function App() {
     const trimmed = guess.trim();
     if (!trimmed) return; // ignore empty submissions
 
+    // "idk" or "?" asks for a hint instead of counting as a guess.
+    if (HINT_TRIGGERS.includes(trimmed.toLowerCase())) {
+      setShowHint(true);
+      setGuess("");
+      return;
+    }
+
     const correct = isCorrectGuess(trimmed, country);
     if (correct) {
       setCorrectGuessCounter((c) => c + 1);
@@ -40,6 +49,7 @@ export default function App() {
       { round: current + 1, country, correct, guess: trimmed },
     ]);
     setGuess("");
+    setShowHint(false); // hints don't carry over to the next round
     setCurrent((c) => c + 1);
   }
 
@@ -79,6 +89,9 @@ export default function App() {
             src={flagUrl(country.code)}
             alt="Flag to guess"
           />
+          {showHint && (
+            <p className="hint">Hint: {country.name.charAt(0).toUpperCase()}</p>
+          )}
           <div className="guess-row">
             <input
               ref={inputRef}
