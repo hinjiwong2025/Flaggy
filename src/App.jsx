@@ -1,6 +1,9 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { flagUrl, isCorrectGuess, pickRandomCountries } from "./countries.js";
+import FlagBar from "./FlagBar.jsx";
 import "../styles.css";
+
+const FLASH_MS = 750; // how long the flag bar stays green/red after a guess
 
 const ROUND_OPTIONS = [5, 10, 15, 20, 25, 30, 50];
 const DEFAULT_ROUNDS = 5;
@@ -20,6 +23,18 @@ export default function App() {
   const inputRef = useRef(null);
   const [correctGuessCounter, setCorrectGuessCounter] = useState(0);
   const [showHint, setShowHint] = useState(false); // hint for the current round
+  const [flash, setFlash] = useState(null); // null | "correct" | "wrong"
+  const flashTimer = useRef(null);
+
+  // Clear any pending flash timer if the component unmounts.
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+
+  function triggerFlash(type) {
+    // Restart the timer so quick consecutive guesses each get a full 0.75s.
+    clearTimeout(flashTimer.current);
+    setFlash(type);
+    flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+  }
 
   const flags = pool.slice(0, rounds);
   // The selector is editable only before the first answer is submitted.
@@ -43,6 +58,7 @@ export default function App() {
     if (correct) {
       setCorrectGuessCounter((c) => c + 1);
     }
+    triggerFlash(correct ? "correct" : "wrong");
 
     setResults((prev) => [
       ...prev,
@@ -58,6 +74,8 @@ export default function App() {
   }
 
   return (
+    <>
+    <FlagBar flash={flash} />
     <div className="app">
       <h1>Flag Guessing Game</h1>
 
@@ -119,6 +137,7 @@ export default function App() {
 
       <ResultsList results={results} />
     </div>
+    </>
   );
 }
 

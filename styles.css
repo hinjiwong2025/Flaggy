@@ -16,6 +16,67 @@ body {
   color: #1c2430;
 }
 
+/* ---------- Scrolling flag bar ---------- */
+
+.flag-bar {
+  position: relative;
+  width: 100%;
+  height: 1cm;
+  overflow: hidden;
+  background: #1c2430;
+}
+
+.flag-bar-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  /* Moving by -50% shifts exactly one copy of the flags, so the loop is seamless. */
+  animation: flag-bar-scroll 240s linear infinite;
+}
+
+.flag-bar-flag {
+  display: block;
+  height: 100%;
+  width: auto; /* keeps each flag's native aspect ratio */
+  flex-shrink: 0;
+}
+
+@keyframes flag-bar-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Colour tint laid over the flags. It fades in and out instead of switching instantly. */
+.flag-bar-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: transparent;
+  opacity: 0;
+  transition: opacity 0.3s ease, background-color 0.3s ease;
+}
+
+.flag-bar-overlay.correct {
+  background-color: #2e9e4f;
+  opacity: 0.75;
+}
+
+.flag-bar-overlay.wrong {
+  background-color: #d23b3b;
+  opacity: 0.75;
+}
+
+/* Respect users who have asked their OS for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .flag-bar-track {
+    animation: none;
+  }
+}
+
 .app {
   max-width: 560px;
   margin: 0 auto;
