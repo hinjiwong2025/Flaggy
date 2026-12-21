@@ -4,7 +4,6 @@ import react from "@vitejs/plugin-react";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  // Repo is served at https://<user>.github.io/Flaggy/ on GitHub Pages,
-  // so assets must resolve under /Flaggy/. Harmless for local `npm run dev`.
-  base: "/Flaggy/",
+  // On GitHub Pages the repo sits at /Flaggy/. Locally we want the root.
+  base: process.env.NODE_ENV === "production" ? "/Flaggy/" : "/",
 });
