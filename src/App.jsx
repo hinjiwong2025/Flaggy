@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import confetti from "canvas-confetti";
 import { flagUrl, isCorrectGuess, pickRandomCountries } from "./countries.js";
 import FlagBar from "./FlagBar.jsx";
 import TimerWindow from "./TimerWindow.jsx";
@@ -13,6 +14,14 @@ const DEFAULT_ROUNDS = 5;
 const MAX_ROUNDS = ROUND_OPTIONS[ROUND_OPTIONS.length - 1];
 const HINT_TRIGGERS = ["idk", "?"];
 const TIMER_TICK_MS = 100; // how often the on-screen timer refreshes
+const CONFETTI_THRESHOLD = 0.95; // celebrate when at least this fraction is correct
+
+// Fire a short burst of confetti from both bottom corners.
+function fireConfetti() {
+  const base = { particleCount: 60, spread: 70, startVelocity: 55, ticks: 220 };
+  confetti({ ...base, angle: 60, origin: { x: 0, y: 0.9 } });
+  confetti({ ...base, angle: 120, origin: { x: 1, y: 0.9 } });
+}
 
 export default function App() {
   // A pool of distinct flags for the current game. We take the largest
@@ -74,6 +83,12 @@ export default function App() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [gameOver]);
+
+  // Celebrate a game finished with at least 95% correct.
+  const aced = gameOver && correctGuessCounter / rounds >= CONFETTI_THRESHOLD;
+  useEffect(() => {
+    if (aced) fireConfetti();
+  }, [aced]);
 
   function triggerFlash(type) {
     // Restart the timer so quick consecutive guesses each get a full 0.75s.
