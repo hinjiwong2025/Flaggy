@@ -1,20 +1,18 @@
 import { useState, useRef, useEffect } from "react";
 import { flagUrl, isCorrectGuess, pickRandomCountries } from "./countries.js";
 import FlagBar from "./FlagBar.jsx";
+import TimerWindow from "./TimerWindow.jsx";
+import { formatTime } from "./formatTime.js";
 import "../styles.css";
 
 const FLASH_MS = 750; // how long the flag bar stays green/red after a guess
+const RESTART_LOCK_MS = 500; // Enter can't start a new game until this long after the last guess
 
 const ROUND_OPTIONS = [5, 10, 15, 20, 25, 30, 50];
 const DEFAULT_ROUNDS = 5;
 const MAX_ROUNDS = ROUND_OPTIONS[ROUND_OPTIONS.length - 1];
 const HINT_TRIGGERS = ["idk", "?"];
 const TIMER_TICK_MS = 100; // how often the on-screen timer refreshes
-
-// Format milliseconds as seconds with one decimal, e.g. 3400 -> "3.4s".
-function formatTime(ms) {
-  return `${(ms / 1000).toFixed(1)}s`;
-}
 
 export default function App() {
   // A pool of distinct flags for the current game. We take the largest
@@ -33,37 +31,48 @@ export default function App() {
   const [flash, setFlash] = useState(null); // null | "correct" | "wrong"
   const flashTimer = useRef(null);
 
-  // Round timer: timerStart is when the player first typed this round
-  // (null = not started). `now` ticks so the on-screen time updates.
-  const [timerStart, setTimerStart] = useState(null);
-  const [now, setNow] = useState(() => performance.now());
+  // Game timer (all performance.now() timestamps, null = not reached yet).
+  // gameStart: first keystroke of the game. lastMark: when the previous
+  // answer was submitted, used for per-guess times. gameEnd: last answer.
+  const [gameStart, setGameStart] = useState(null);
+  const [lastMark, setLastMark] = useState(null);
+  const [gameEnd, setGameEnd] = useState(null);
+  const [now, setNow] = useState(() => performance.now()); // ticks the live display
 
   const flags = pool.slice(0, rounds);
   // Settings are editable only before the first answer is submitted.
-  const settingsVisible = results.length === 0;
+  const settingsLocked = results.length > 0;
   const gameOver = current >= flags.length;
   const country = gameOver ? null : flags[current];
+  const timerRunning = timerEnabled && gameStart !== null && gameEnd === null;
 
   // Clear any pending flash timer if the component unmounts.
   useEffect(() => () => clearTimeout(flashTimer.current), []);
 
-  // Tick the on-screen timer while a round's timer is running.
+  // Tick the live timer display while the game timer is running.
   useEffect(() => {
-    if (timerStart === null) return;
+    if (!timerRunning) return;
     const id = setInterval(() => setNow(performance.now()), TIMER_TICK_MS);
     return () => clearInterval(id);
-  }, [timerStart]);
+  }, [timerRunning]);
 
-  // On the results screen, pressing Enter starts a new game.
+  // On the results screen, Enter starts a new game, but only after a short
+  // delay so the Enter that submitted the last guess can't skip the results.
   useEffect(() => {
     if (!gameOver) return;
+    let armed = false;
+    const armTimer = setTimeout(() => {
+      armed = true;
+    }, RESTART_LOCK_MS);
     function onKeyDown(e) {
-      // Ignore held-down Enter so the key that submitted the last answer
-      // can't immediately skip past the results.
-      if (e.key === "Enter" && !e.repeat) newGame();
+      // Ignore auto-repeat so holding Enter down can't restart either.
+      if (armed && e.key === "Enter" && !e.repeat) newGame();
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(armTimer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [gameOver]);
 
   function triggerFlash(type) {
@@ -71,6 +80,12 @@ export default function App() {
     clearTimeout(flashTimer.current);
     setFlash(type);
     flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+  }
+
+  function resetTimer() {
+    setGameStart(null);
+    setLastMark(null);
+    setGameEnd(null);
   }
 
   // Start a fresh game, keeping the player's rounds and timer settings.
@@ -81,22 +96,24 @@ export default function App() {
     setResults([]);
     setCorrectGuessCounter(0);
     setShowHint(false);
-    setTimerStart(null);
+    resetTimer();
   }
 
   function handleGuessChange(e) {
     setGuess(e.target.value);
-    // The round timer starts on the first keystroke of the round.
-    if (timerEnabled && timerStart === null) {
+    // The game timer starts on the first keystroke of the game.
+    if (timerEnabled && gameStart === null) {
       const t = performance.now();
-      setTimerStart(t);
+      setGameStart(t);
+      setLastMark(t);
       setNow(t);
     }
   }
 
   function toggleTimer() {
+    if (settingsLocked) return;
     setTimerEnabled((on) => !on);
-    setTimerStart(null); // never carry a half-measured time across the switch
+    resetTimer(); // never carry a half-measured time across the switch
   }
 
   function submitGuess() {
@@ -112,9 +129,14 @@ export default function App() {
       return;
     }
 
-    // Stop the timer: the result is out.
-    const time =
-      timerEnabled && timerStart !== null ? performance.now() - timerStart : null;
+    // Time for this guess: since the previous answer (or, for the first
+    // round, since the first keystroke). These add up to the game total.
+    const t = performance.now();
+    const time = timerEnabled && lastMark !== null ? t - lastMark : null;
+    if (timerEnabled && lastMark !== null) {
+      setLastMark(t);
+      if (current + 1 >= flags.length) setGameEnd(t); // last answer stops the clock
+    }
 
     const correct = isCorrectGuess(trimmed, country);
     if (correct) {
@@ -128,7 +150,6 @@ export default function App() {
     ]);
     setGuess("");
     setShowHint(false); // hints don't carry over to the next round
-    setTimerStart(null); // next round's timer starts on its first keystroke
     setCurrent((c) => c + 1);
   }
 
@@ -136,15 +157,23 @@ export default function App() {
     if (e.key === "Enter") submitGuess();
   }
 
-  const elapsed = timerStart === null ? 0 : now - timerStart;
+  let elapsed = 0;
+  if (gameStart !== null) elapsed = (gameEnd ?? now) - gameStart;
+  const totalTime = gameEnd !== null ? gameEnd - gameStart : null;
 
   return (
     <>
     <FlagBar flash={flash} />
+    <TimerWindow
+      enabled={timerEnabled}
+      locked={settingsLocked}
+      onToggle={toggleTimer}
+      elapsedMs={elapsed}
+    />
     <div className="app">
       <h1>Flag Guessing Game</h1>
 
-      {settingsVisible && (
+      {!settingsLocked && (
         <div className="rounds-selector">
           <p className="round-label">Rounds per game</p>
           <div className="rounds-options">
@@ -159,17 +188,6 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="timer-setting">
-            <span className="round-label">Timer</span>
-            <button
-              type="button"
-              className={`round-option ${timerEnabled ? "selected" : ""}`}
-              aria-pressed={timerEnabled}
-              onClick={toggleTimer}
-            >
-              {timerEnabled ? "On" : "Off"}
-            </button>
-          </div>
         </div>
       )}
 
@@ -183,11 +201,6 @@ export default function App() {
             src={flagUrl(country.code)}
             alt="Flag to guess"
           />
-          {timerEnabled && (
-            <p className={`timer ${timerStart === null ? "idle" : ""}`}>
-              ⏱ {formatTime(elapsed)}
-            </p>
-          )}
           {showHint && (
             <p className="hint">Hint: {country.name.charAt(0).toUpperCase()}</p>
           )}
@@ -215,6 +228,9 @@ export default function App() {
           <p className="score">
             You got {correctGuessCounter} out of {rounds} correct
           </p>
+          {totalTime !== null && (
+            <p className="total-time">Total time: {formatTime(totalTime)}</p>
+          )}
         </div>
       )}
 

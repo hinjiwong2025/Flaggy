@@ -112,27 +112,63 @@ h1 {
   margin: 0 auto 20px;
 }
 
-.timer-setting {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
+/* ---------- Floating timer window ---------- */
+
+.timer-window {
+  position: fixed;
+  top: calc(1cm + 16px); /* just below the flag bar */
+  right: 16px;
+  z-index: 10;
+  min-width: 120px;
+  background: #fff;
+  border: 1px solid #dde2ea;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
 }
 
-.timer-setting .round-label {
-  margin: 0;
-}
-
-.timer {
-  margin: -8px 0 16px;
+.timer-window-handle {
+  padding: 6px 10px;
+  font-size: 0.85rem;
   font-weight: 600;
-  font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
-  color: #2b333f;
+  color: #5a6472;
+  background: #eef1f6;
+  cursor: grab;
+  user-select: none;
+  touch-action: none; /* lets touch screens drag instead of scrolling */
 }
 
-.timer.idle {
-  color: #8a94a3; /* greyed out until the player starts typing */
+.timer-window-handle:active {
+  cursor: grabbing;
+}
+
+.timer-window-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.timer-window-time {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
+  color: #1c2430;
+}
+
+.round-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.total-time {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #2b333f;
 }
 
 .result-time {
