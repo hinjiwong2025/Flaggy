@@ -112,6 +112,36 @@ h1 {
   margin: 0 auto 20px;
 }
 
+.timer-setting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.timer-setting .round-label {
+  margin: 0;
+}
+
+.timer {
+  margin: -8px 0 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
+  color: #2b333f;
+}
+
+.timer.idle {
+  color: #8a94a3; /* greyed out until the player starts typing */
+}
+
+.result-time {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #5a6472;
+}
+
 .hint {
   margin: -8px 0 16px;
   font-weight: 600;
